@@ -5,7 +5,6 @@
   // API credentials remain in this page's memory only. No localStorage, cookies, or server proxy.
   let apiKey = "";
   let scanBusy = false;
-  let lastScanQueries = [];
   const TOPICS = [
     { topic: "Space and universe mysteries", en: "space mystery unexplained universe facts", hi: "अंतरिक्ष के रहस्य ब्रह्मांड के रोचक तथ्य" },
     { topic: "Science and human body", en: "science mystery human body surprising facts", hi: "विज्ञान के रहस्य मानव शरीर के रोचक तथ्य" },
