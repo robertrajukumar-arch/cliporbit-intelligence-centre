@@ -219,11 +219,16 @@
 
   function buildTrendReport(includeStudio) {
     const publicReport = reports.public;
-    if (!publicReport || !Array.isArray(publicReport.signals)) {
-      throw new Error("Run Public Discovery first. Trend Radar needs current public video evidence.");
-    }
+    if (!publicReport) throw new Error("Run or import Public Discovery first. Trend Radar needs public video evidence.");
+    const sourceSignals = Array.isArray(publicReport.signals) ? publicReport.signals :
+      safeArray(publicReport.queries).flatMap(group => safeArray(group.signals).map(item => Object.assign({}, item, {
+        topic: item.topic || group.topic || group.query || "Unclassified topic",
+        language: item.language || group.language || publicReport.language || "Unknown",
+        region: item.region || group.region || publicReport.region || "—"
+      })));
+    if (!sourceSignals.length) throw new Error("The loaded Public Discovery report contains no usable video observations.");
     const groups = new Map();
-    publicReport.signals.forEach(item => {
+    sourceSignals.forEach(item => {
       const groupKey = item.topic + "|" + item.language;
       if (!groups.has(groupKey)) groups.set(groupKey, []);
       groups.get(groupKey).push(item);
@@ -368,8 +373,10 @@
       }
     });
     if (reports.public && reports.trends) {
+      const loadedSignals = Array.isArray(reports.public.signals) ? reports.public.signals.length :
+        safeArray(reports.public.queries).reduce((total, group) => total + safeArray(group.signals).length, 0);
       resultBox.replaceChildren(
-        el("p", "good", "Public Discovery data is loaded · " + reports.public.signals.length + " video observations."),
+        el("p", "good", "Public Discovery data is loaded · " + loadedSignals + " video observations."),
         el("p", "hybrid-note", "Trend Radar currently contains " + reports.trends.ranked_topics.length + " ranked topic groups. You can rebuild it with optional Studio evidence.")
       );
     }
