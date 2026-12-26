@@ -252,7 +252,7 @@
       const score = Math.round(100 * (0.2 * recencyScore + 0.25 * velocityScore + 0.25 * outlierScore + 0.2 * breadthScore + 0.1 * sampleScore) + Math.min(8, studioCount * 2));
       ranked.push({
         topic: items[0].topic, region: publicReport.region, language: items[0].language,
-        format: items.some(item => item.format === "SHORT_FORM_≤180S") ? "Short-form + Long-form" : "Long-form",
+        format: items.some(item => item.format === "SHORT_FORM_≤180S") && items.some(item => item.format === "LONG_FORM") ? "Short-form + Long-form" : items.some(item => item.format === "SHORT_FORM_≤180S") ? "Short-form (≤180s)" : "Long-form",
         score: Math.min(100, score), action: score >= 65 ? "Investigate now" : score >= 42 ? "Watch closely" : "Low evidence · gather more observations",
         independent_publishers: channels, observation_count: items.length,
         median_views_per_hour: velocity, median_views_per_subscriber: ratios,
@@ -323,6 +323,8 @@
     resultBox.id = "hybrid-research-status";
     resultBox.append(el("p", "hybrid-note", "No automatic public scan has been run in this page session."));
     panel.append(resultBox);
+    const setup = el("p", "hybrid-note", "Setup: create a Google Cloud project → enable YouTube Data API v3 → create an API key → restrict Website referrers to https://robertrajukumar-arch.github.io/* and API access to YouTube Data API v3. No OAuth client or channel login is required.");
+    panel.append(setup);
     const links = el("div", "hybrid-note");
     const cloud = el("a", "", "Google Cloud Console · create and restrict an API key");
     cloud.href = "https://console.cloud.google.com/apis/credentials"; cloud.target = "_blank"; cloud.rel = "noopener noreferrer";
@@ -378,5 +380,6 @@
     originalRender();
     if (activeTab === "trends") appendResearchPanel();
   };
+  document.getElementById("clear-reports").addEventListener("click", () => { apiKey = ""; });
   render();
 })();
