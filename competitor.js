@@ -116,7 +116,7 @@
     if (item.channel_id) return item.channel_id;
     const name = String(item.channel_title || item.channel_name || "").trim().toLowerCase();
     if (name) return "name:" + name;
-    return "unknown-video:" + String(item.video_id || item.id || item.video_url || Math.random());
+    return "unknown-video:" + String(item.video_id || item.id || item.video_url || "missing-id");
   }
   function confidenceFor(count, channels, dates) {
     if (count >= 12 && channels >= 8 && dates >= 4) return "High";
