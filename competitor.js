@@ -113,11 +113,14 @@
     return out.length ? out : ["Unclassified title structure"];
   }
   function channelKey(item) {
-    return item.channel_id || String(item.channel_title || item.channel_name || "unknown").trim().toLowerCase();
+    if (item.channel_id) return item.channel_id;
+    const name = String(item.channel_title || item.channel_name || "").trim().toLowerCase();
+    if (name) return "name:" + name;
+    return "unknown-video:" + String(item.video_id || item.id || item.video_url || Math.random());
   }
   function confidenceFor(count, channels, dates) {
     if (count >= 12 && channels >= 8 && dates >= 4) return "High";
-    if (count >= 6 && channels >= 4 && dates >= 3) return "Moderate";
+    if (count >= 5 && channels >= 3 && dates >= 3) return "Moderate";
     if (count >= 3 && channels >= 2) return "Early signal";
     return "Insufficient evidence";
   }
