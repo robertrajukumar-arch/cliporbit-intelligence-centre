@@ -232,7 +232,7 @@
     };
   }
 
-  function render(report) {
+  function renderAuto(report) {
     const view = document.getElementById("view");
     if (!view) return;
     view.replaceChildren();
@@ -326,7 +326,7 @@
         (!reports.competitors || reports.competitors.source_type === "PUBLIC_DISCOVERY_DERIVED")) {
       reports.competitors = build(reports.public);
       previousRender();
-      render(reports.competitors);
+      renderAuto(reports.competitors);
       return;
     }
     previousRender();
