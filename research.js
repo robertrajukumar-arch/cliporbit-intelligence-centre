@@ -102,7 +102,7 @@
     const searchResults = await Promise.all(querySpecs.map(async spec => {
       const payload = await youtubeRequest("search", {
         part: "snippet", type: "video", order: "date", publishedAfter,
-        maxResults: "10", regionCode: region, relevanceLanguage: spec.langCode, q: spec.query
+        maxResults: "50", regionCode: region, relevanceLanguage: spec.langCode, q: spec.query
       }, key);
       completed++;
       onProgress("Public search " + completed + "/8 completed · 8 search calls used for this scan.");
@@ -198,17 +198,17 @@
 
     return {
       status: "PUBLIC_DISCOVERY_COMPLETE", source: "YouTube Data API v3 · public metadata",
-      region, language: "English + Hindi", checked_at: checkedAt.toISOString(), days,
-      quota_search_calls_used_this_scan: 8, default_search_calls_per_day: 100,
+      region, language: "English + Hindi query coverage · detected scripts/languages in Competitor Lab", checked_at: checkedAt.toISOString(), days,
+      quota_search_calls_used_this_scan: 8, results_per_query_requested: 50, default_search_calls_per_day: 100,
       queries: queryReports, signals,
       query_groups: queryReports.map(item => ({
         query: item.query, topic: item.topic, language: item.language, region: item.region,
         unique_videos: item.unique_videos, unique_channels: item.unique_channels
       })),
       limitations: [
-        "Public search results are query-based samples, not a complete or universal Trending feed.",
+        "Public search results are query-based samples (up to 50 results per query), not a complete or universal Trending feed.",
         "YouTube Data API search results and public counters can be incomplete or delayed.",
-        "Short-form is estimated from duration at 180 seconds or less; this is not an official Shorts classification.",
+        "Short-form is estimated from duration at 180 seconds or less; this is not an official Shorts classification. Language hints from search queries are not authoritative; Competitor Lab applies a script-based title heuristic.",
         "Views per hour and views per subscriber are descriptive snapshots, not forecasts or proof of virality.",
         "No private channel analytics, retention, audience demographics, or private Studio data is accessed.",
         "Results are held in page memory only and are cleared when the page is refreshed or closed."
@@ -317,11 +317,11 @@
     includeLabel.append(include, includeText);
     panel.append(includeLabel);
     const actions = el("div", "hybrid-actions");
-    const run = el("button", "primary", "Run public research · 8 search calls");
+    const run = el("button", "primary", "Run public research · 8 searches × up to 50 results");
     const rebuild = el("button", "", "Rebuild Trend Radar from loaded reports");
     actions.append(run, rebuild);
     panel.append(actions);
-    const note = el("p", "hybrid-note", "Quota note: the current default YouTube Data API allowance lists 100 search.list calls per day. This scan uses 8 search calls plus low-cost public metadata lookups. Check your own Google Cloud quota before repeated scans.");
+    const note = el("p", "hybrid-note", "Quota note: the current default YouTube Data API allowance lists 100 search.list calls per day. This scan uses 8 search calls (up to 50 results each) plus public video/channel metadata lookups. Check your own Google Cloud quota before repeated scans.");
     panel.append(note);
     const resultBox = el("div", "hybrid-results");
     resultBox.id = "hybrid-research-status";
