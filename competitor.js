@@ -45,10 +45,18 @@
       ["Arabic", /[\u0600-\u06FF]/u], ["CJK", /[\u3040-\u30FF\u3400-\u9FFF]/u],
       ["Latin", /[A-Za-z]/u]
     ];
-    const found = scripts.filter(([, re]) => re.test(s)).map(([name]) => name);
-    if (found.length > 1) return { language: "Mixed scripts", confidence: "High script evidence", scripts: found };
-    if (!found.length) return { language: "Unknown", confidence: "Insufficient text", scripts: [] };
-    const script = found[0];
+    const counts = scripts.map(([name, re]) => ({
+      name, count: Array.from(s).filter(ch => re.test(ch)).length
+    })).filter(item => item.count > 0).sort((a, b) => b.count - a.count);
+    const found = counts.map(item => item.name);
+    const total = counts.reduce((sum, item) => sum + item.count, 0);
+    if (!counts.length || !total) return { language: "Unknown", confidence: "Insufficient text", scripts: [] };
+    const dominant = counts[0];
+    const second = counts[1];
+    if (second && second.count / total >= 0.2 && dominant.count / total < 0.8) {
+      return { language: "Mixed scripts", confidence: "High script evidence", scripts: found };
+    }
+    const script = dominant.name;
     if (script === "Devanagari") {
       const hindi = /[\u0900-\u097F]/u.test(s) &&
         /(क्या|क्यों|कैसे|है|और|का|की|के|में|से|नहीं|एक|यह|वह|रहस्य|जानिए|देखें)/u.test(s);
