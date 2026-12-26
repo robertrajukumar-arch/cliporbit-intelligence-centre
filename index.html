@@ -382,6 +382,23 @@
         count(report.quota_search_calls_used_today) + "/" + count(report.daily_search_call_limit)));
       summary.append(node("p", "small warning",
         "Query-based public search only. This is not a universal Trending feed, private Studio Research or channel Analytics."));
+      const exportButton = node("button", "secondary", "Download full Public Discovery JSON");
+      exportButton.type = "button";
+      exportButton.addEventListener("click", () => {
+        const blob = new Blob([JSON.stringify(report, null, 2)], { type: "application/json" });
+        const objectUrl = URL.createObjectURL(blob);
+        const anchor = document.createElement("a");
+        anchor.href = objectUrl;
+        anchor.download = "cliporbit-public-discovery-" +
+          String(report.region || "report").toLowerCase() + "-" +
+          new Date().toISOString().slice(0, 10) + ".json";
+        document.body.append(anchor);
+        anchor.click();
+        anchor.remove();
+        setTimeout(() => URL.revokeObjectURL(objectUrl), 1000);
+      });
+      summary.append(exportButton);
+      summary.append(node("p", "small", "The JSON export contains the complete in-memory public research report, including all video signals. It is downloaded locally and is not uploaded."));
       view.append(summary);
       safeArray(report.queries).forEach(query => {
         const group = section("Query: " + (query.query || "—"));
