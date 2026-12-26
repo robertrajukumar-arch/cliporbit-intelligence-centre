@@ -1,0 +1,796 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#101827">
+  <title>ClipOrbit Intelligence Centre</title>
+  <style>
+    :root {
+      color-scheme: dark;
+      --bg: #0b1220;
+      --panel: #131f32;
+      --panel2: #1a2940;
+      --line: #2a3b55;
+      --text: #edf3fb;
+      --muted: #a7b6c9;
+      --accent: #78b9ff;
+      --good: #70d6a5;
+      --warn: #f1c36b;
+      --bad: #ff9292;
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; background: var(--bg); color: var(--text); line-height: 1.45; }
+    header { padding: 22px 16px 16px; background: #101827; border-bottom: 1px solid var(--line); }
+    .wrap { max-width: 1080px; margin: 0 auto; }
+    h1 { margin: 0 0 5px; font-size: 1.35rem; letter-spacing: .01em; }
+    h2 { margin: 0 0 12px; font-size: 1.05rem; }
+    h3 { margin: 0 0 8px; font-size: .98rem; }
+    p { margin: 7px 0; }
+    .sub { color: var(--muted); font-size: .9rem; }
+    .pill { display: inline-block; border: 1px solid var(--line); border-radius: 999px; padding: 3px 9px; color: var(--good); font-size: .75rem; margin-top: 8px; }
+    main { max-width: 1080px; margin: 0 auto; padding: 14px 12px 42px; }
+    .toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: 9px; padding: 12px; background: var(--panel); border: 1px solid var(--line); border-radius: 14px; }
+    button, .file-label { border: 1px solid var(--line); background: var(--panel2); color: var(--text); border-radius: 10px; padding: 10px 13px; font: inherit; font-size: .9rem; cursor: pointer; }
+    button:focus-visible, .file-label:focus-within { outline: 2px solid var(--accent); outline-offset: 2px; }
+    button.primary { background: #1c4b77; border-color: #3877ae; }
+    button.secondary { color: var(--muted); }
+    #report-file { position: absolute; width: 1px; height: 1px; opacity: 0; overflow: hidden; }
+    .thumb-controls { display: grid; grid-template-columns: 1fr; gap: 10px; }
+    .thumb-field { display: grid; gap: 5px; color: var(--muted); font-size: .84rem; }
+    .thumb-field input, .thumb-field select { width: 100%; min-width: 0; border: 1px solid var(--line); border-radius: 9px; background: var(--panel2); color: var(--text); padding: 10px; font: inherit; }
+    .thumb-field input[type=file] { position: static; width: 100%; height: auto; opacity: 1; overflow: visible; }
+    #thumbnail-canvas { display: block; width: 100%; height: auto; border: 1px solid var(--line); border-radius: 10px; background: #101827; }
+    @media (min-width: 720px) { .thumb-controls { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+    #status { min-height: 24px; padding: 8px 2px 2px; color: var(--muted); font-size: .85rem; }
+    .tabs { display: flex; gap: 7px; overflow-x: auto; padding: 12px 0 10px; scrollbar-width: thin; }
+    .tabs button { white-space: nowrap; padding: 9px 12px; }
+    .tabs button[aria-selected=true] { background: #24496d; border-color: #4c8bc0; color: white; }
+    .grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+    .card { background: var(--panel); border: 1px solid var(--line); border-radius: 13px; padding: 13px; min-width: 0; }
+    .card .value { font-size: 1.35rem; font-weight: 700; margin: 5px 0 2px; overflow-wrap: anywhere; }
+    .card .label { color: var(--muted); font-size: .82rem; }
+    .section { margin-top: 15px; }
+    .item { padding: 12px 0; border-top: 1px solid var(--line); }
+    .item:first-child { border-top: 0; padding-top: 0; }
+    .row { display: flex; gap: 10px; justify-content: space-between; align-items: flex-start; }
+    .tag { display: inline-block; border: 1px solid var(--line); border-radius: 7px; padding: 2px 7px; color: var(--muted); font-size: .75rem; margin: 2px 4px 2px 0; }
+    .score { font-weight: 700; color: var(--accent); white-space: nowrap; }
+    .bar { height: 7px; background: #26364d; border-radius: 99px; overflow: hidden; margin-top: 7px; }
+    .bar > span { display: block; height: 100%; background: var(--accent); border-radius: 99px; }
+    .empty { padding: 28px 16px; text-align: center; background: var(--panel); border: 1px dashed var(--line); border-radius: 14px; color: var(--muted); }
+    .warning { color: var(--warn); }
+    .good { color: var(--good); }
+    .bad { color: var(--bad); }
+    .small { font-size: .8rem; color: var(--muted); }
+    .beat { display: grid; grid-template-columns: 82px 1fr; gap: 10px; padding: 10px 0; border-top: 1px solid var(--line); }
+    .time { color: var(--accent); font-variant-numeric: tabular-nums; font-size: .82rem; }
+    footer { color: var(--muted); font-size: .78rem; padding: 18px 4px 0; }
+    @media (min-width: 720px) {
+      header { padding: 28px 22px 18px; }
+      main { padding: 20px 22px 50px; }
+      .grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+      .wide-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      h1 { font-size: 1.55rem; }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="wrap">
+      <h1>ClipOrbit Intelligence Centre</h1>
+      <div class="sub">Research · Studio signals · Competitors · Content · Thumbnail Studio · Performance</div>
+      <span class="pill">LOCAL FILE IMPORT · NO ACCOUNT CONNECTION</span>
+    </div>
+  </header>
+  <main>
+    <div class="toolbar" aria-label="Report import controls">
+      <label class="file-label" for="report-file">Import JSON report / Studio bundle</label>
+      <input id="report-file" type="file" accept=".json,application/json">
+      <button id="clear-reports" class="secondary" type="button">Clear imported data</button>
+      <span class="small">One report at a time. Raw Studio Research bundles can be processed offline on this device.</span>
+    </div>
+    <div id="status" role="status" aria-live="polite">Import a Trend Radar, Studio Research, Competitor Lab, Content Brief or Performance report to begin.</div>
+    <nav class="tabs" role="tablist" aria-label="Dashboard sections">
+      <button type="button" role="tab" data-tab="overview" aria-selected="true">Overview</button>
+      <button type="button" role="tab" data-tab="trends" aria-selected="false">Trend Radar</button>
+      <button type="button" role="tab" data-tab="public" aria-selected="false">Public Discovery</button>
+      <button type="button" role="tab" data-tab="studio" aria-selected="false">Studio Research</button>
+      <button type="button" role="tab" data-tab="competitors" aria-selected="false">Competitor Lab</button>
+      <button type="button" role="tab" data-tab="brief" aria-selected="false">Content Brief</button>
+      <button type="button" role="tab" data-tab="thumbnail" aria-selected="false">Thumbnail Studio</button>
+      <button type="button" role="tab" data-tab="performance" aria-selected="false">Performance</button>
+    </nav>
+    <section id="view" aria-live="polite"></section>
+    <footer>
+      This dashboard does not fetch data, connect accounts, save reports, upload content or publish videos.
+      Close or refresh the page to clear imported data. Use only reports you are authorized to access.
+    </footer>
+  </main>
+  <script>
+    "use strict";
+    const reports = { trends: null, public: null, studio: null, competitors: null, brief: null, performance: null };
+    let activeTab = "overview";
+    let thumbnailImage = null;
+    const view = document.getElementById("view");
+    const statusLine = document.getElementById("status");
+
+    function node(tag, className, text) {
+      const element = document.createElement(tag);
+      if (className) element.className = className;
+      if (text !== undefined && text !== null) element.textContent = String(text);
+      return element;
+    }
+    function card(label, value, note) {
+      const element = node("div", "card");
+      element.append(node("div", "label", label), node("div", "value", value), node("div", "small", note || ""));
+      return element;
+    }
+    function section(title) {
+      const element = node("section", "section card");
+      element.append(node("h2", "", title));
+      return element;
+    }
+    function empty(message) {
+      view.replaceChildren(node("div", "empty", message));
+    }
+    function count(value) {
+      return Number.isFinite(Number(value)) ? Number(value).toLocaleString() : "—";
+    }
+    function safeArray(value) { return Array.isArray(value) ? value : []; }
+    function median(values) {
+      if (!values.length) return null;
+      const sorted = [...values].sort((a, b) => a - b);
+      const middle = Math.floor(sorted.length / 2);
+      return sorted.length % 2 ? sorted[middle] : (sorted[middle - 1] + sorted[middle]) / 2;
+    }
+    function buildStudioResearchReport(bundle) {
+      const fail = message => { throw new Error("Studio Research bundle: " + message); };
+      function checkCredentialLike(value, path) {
+        if (Array.isArray(value)) {
+          value.forEach((child, index) => checkCredentialLike(child, path + "[" + index + "]"));
+        } else if (value && typeof value === "object") {
+          Object.entries(value).forEach(([key, child]) => {
+            const normalized = key.toLowerCase().replace(/[^a-z0-9]/g, "");
+            if (["apikey", "token", "secret", "password", "authorization", "credential", "privatekey", "bearer"]
+                .some(marker => normalized.includes(marker))) fail("credential-like field at " + path + "." + key + ".");
+            checkCredentialLike(child, path + "." + key);
+          });
+        } else if (typeof value === "string" &&
+            /(\bBearer\s+\S+|\bAIza[0-9A-Za-z_-]{20,}\b|\b(api[_-]?key|access[_-]?token|refresh[_-]?token|client[_-]?secret|password|authorization|token|secret|credential|key)\b\s*[:=]\s*[^\s,;&]+)/i.test(value)) {
+          fail("credential-like value at " + path + ".");
+        }
+      }
+      checkCredentialLike(bundle, "bundle");
+      const topFields = ["schema_version", "source", "region", "items"];
+      if (!bundle || typeof bundle !== "object" || Array.isArray(bundle) ||
+          Object.keys(bundle).some(key => !topFields.includes(key)) ||
+          topFields.some(key => !(key in bundle)) || bundle.schema_version !== "1.0") {
+        fail("unsupported schema or unexpected top-level fields.");
+      }
+      const source = bundle.source;
+      const sourceFields = ["source_id", "publisher", "url", "observed_at", "access_method", "notes"];
+      if (!source || typeof source !== "object" || Array.isArray(source) ||
+          Object.keys(source).some(key => !sourceFields.includes(key)) ||
+          ["source_id", "publisher", "url", "observed_at", "access_method"].some(key =>
+            typeof source[key] !== "string" || !source[key].trim())) {
+        fail("source provenance is incomplete or contains unknown fields.");
+      }
+      if (source.access_method !== "manual_operator_review") fail("only manual operator review is accepted.");
+      let sourceUrl;
+      try { sourceUrl = new URL(source.url); } catch (_) { fail("source URL is invalid."); }
+      if (sourceUrl.protocol !== "https:" || sourceUrl.hostname !== "studio.youtube.com" ||
+          sourceUrl.username || sourceUrl.password ||
+          [...sourceUrl.searchParams.keys(), ...new URLSearchParams(sourceUrl.hash.slice(1)).keys()]
+            .some(key => /key|token|secret|password|credential|authorization/i.test(key))) {
+        fail("source URL must be a credential-free YouTube Studio HTTPS URL.");
+      }
+      if (typeof source.observed_at !== "string" ||
+          !/(Z|[+-][0-9]{2}:[0-9]{2})$/.test(source.observed_at)) fail("observation time needs a timezone.");
+      const observedMs = Date.parse(source.observed_at);
+      if (!Number.isFinite(observedMs) || observedMs > Date.now()) fail("observation time is invalid or in the future.");
+      if (source.notes !== undefined && typeof source.notes !== "string") fail("source notes must be text.");
+      if (typeof bundle.region !== "string" || !/^[A-Za-z]{2}$/.test(bundle.region)) fail("region must be a two-letter code.");
+      const signalTypes = ["TOPIC_SUGGESTION", "RECENT_NICHE_UPLOAD", "RECENT_SHORTS_UPLOAD", "OUTLIER_VIDEO", "OUTLIER_SHORT"];
+      const videoTypes = signalTypes.filter(type => type !== "TOPIC_SUGGESTION");
+      const itemFields = ["record_id", "signal_type", "topic", "language", "content_format", "title",
+        "channel_name", "video_url", "published_at", "views", "subscribers", "outlier_score", "notes"];
+      if (!Array.isArray(bundle.items) || bundle.items.length < 1 || bundle.items.length > 500) fail("items must contain 1–500 observations.");
+      const ids = new Set();
+      const groups = new Map();
+      const videos = [];
+      const suggestions = [];
+      for (const [index, item] of bundle.items.entries()) {
+        if (!item || typeof item !== "object" || Array.isArray(item) ||
+            Object.keys(item).some(key => !itemFields.includes(key))) fail("item " + index + " contains unknown fields.");
+        for (const key of ["record_id", "signal_type", "topic", "language", "content_format"]) {
+          if (typeof item[key] !== "string" || !item[key].trim()) fail("item " + index + " is missing " + key + ".");
+        }
+        if (ids.has(item.record_id)) fail("duplicate record_id " + item.record_id + ".");
+        ids.add(item.record_id);
+        if (!signalTypes.includes(item.signal_type) || !["SHORTS", "LONG_FORM", "BOTH"].includes(item.content_format.toUpperCase())) {
+          fail("item " + index + " has an unsupported signal type or format.");
+        }
+        for (const key of ["views", "subscribers"]) {
+          if (item[key] !== undefined && item[key] !== null &&
+              (!Number.isSafeInteger(item[key]) || item[key] < 0)) fail("item " + index + " has invalid " + key + ".");
+        }
+        if (item.outlier_score !== undefined && item.outlier_score !== null &&
+            (typeof item.outlier_score !== "number" || !Number.isFinite(item.outlier_score) || item.outlier_score < 0)) {
+          fail("item " + index + " has invalid outlier_score.");
+        }
+        if (item.notes !== undefined && typeof item.notes !== "string") fail("item " + index + " notes must be text.");
+        if (videoTypes.includes(item.signal_type)) {
+          for (const key of ["title", "channel_name", "video_url", "published_at"]) {
+            if (typeof item[key] !== "string" || !item[key].trim()) fail("video item " + index + " is missing " + key + ".");
+          }
+          let videoUrl;
+          try { videoUrl = new URL(item.video_url); } catch (_) { fail("video item " + index + " URL is invalid."); }
+          if (videoUrl.protocol !== "https:" || !["youtube.com", "www.youtube.com", "m.youtube.com", "youtu.be"].includes(videoUrl.hostname) ||
+              videoUrl.username || videoUrl.password ||
+              [...videoUrl.searchParams.keys(), ...new URLSearchParams(videoUrl.hash.slice(1)).keys()]
+                .some(key => /key|token|secret|password|credential|authorization/i.test(key))) {
+            fail("video item " + index + " must link to a credential-free public YouTube URL.");
+          }
+          const videoParts = videoUrl.pathname.split("/").filter(Boolean);
+          const videoId = videoUrl.hostname === "youtu.be" ? videoParts[0] :
+            (videoUrl.searchParams.get("v") ||
+              (["shorts", "live", "embed"].includes(videoParts[0]) ? videoParts[1] : null));
+          if (!videoId) fail("video item " + index + " URL has no video ID.");
+          if (!/(Z|[+-][0-9]{2}:[0-9]{2})$/.test(item.published_at) ||
+              !Number.isFinite(Date.parse(item.published_at)) || Date.parse(item.published_at) > observedMs) {
+            fail("video item " + index + " has an invalid or future publish time.");
+          }
+          videos.push(item);
+        } else {
+          suggestions.push(item);
+        }
+        const groupKey = [item.topic.trim().toLowerCase(), item.language.trim(), item.content_format.toUpperCase()].join("|");
+        if (!groups.has(groupKey)) groups.set(groupKey, []);
+        groups.get(groupKey).push(item);
+      }
+      const topicSummary = [...groups.values()].map(items => {
+        const outliers = items.map(item => item.outlier_score).filter(value => typeof value === "number");
+        const views = items.map(item => item.views).filter(value => Number.isSafeInteger(value));
+        const subscribers = items.map(item => item.subscribers).filter(value => Number.isSafeInteger(value));
+        const ratios = items.filter(item => Number.isSafeInteger(item.views) &&
+          Number.isSafeInteger(item.subscribers) && item.subscribers > 0)
+          .map(item => item.views / item.subscribers);
+        return {
+          topic: items[0].topic, language: items[0].language,
+          content_format: items[0].content_format.toUpperCase(), observation_count: items.length,
+          signal_types: [...new Set(items.map(item => item.signal_type))].sort(),
+          median_outlier_score: median(outliers), median_views: median(views),
+          median_subscribers: median(subscribers), median_views_per_subscriber: median(ratios)
+        };
+      }).sort((a, b) => (b.median_outlier_score ?? -1) - (a.median_outlier_score ?? -1) ||
+        b.observation_count - a.observation_count);
+      videos.sort((a, b) => (b.outlier_score ?? -1) - (a.outlier_score ?? -1) ||
+        (b.views ?? 0) - (a.views ?? 0));
+      return {
+        schema_version: "1.0", status: "STUDIO_RESEARCH_ONLY", source_register: [source],
+        region: bundle.region.toUpperCase(), observed_at: new Date(observedMs).toISOString(),
+        freshness_hours: Math.round(((Date.now() - observedMs) / 3600000) * 100) / 100,
+        topic_summary: topicSummary,
+        topic_suggestions: suggestions.map(item => ({
+          record_id: item.record_id, topic: item.topic, language: item.language,
+          content_format: item.content_format.toUpperCase(), notes: item.notes || ""
+        })),
+        video_signals: videos.slice(0, 30).map(item => ({
+          record_id: item.record_id, signal_type: item.signal_type, topic: item.topic,
+          title: item.title, channel_name: item.channel_name, video_url: item.video_url,
+          published_at: item.published_at, language: item.language,
+          content_format: item.content_format.toUpperCase(), views: item.views ?? null,
+          subscribers: item.subscribers ?? null, outlier_score: item.outlier_score ?? null,
+          notes: item.notes || ""
+        })),
+        signal_count: bundle.items.length,
+        limitations: [
+          "This report contains manually reviewed Studio Research observations, not a live Studio feed.",
+          "No private Studio scraping or undocumented API calls are performed.",
+          "Outlier scores and public counters describe observed items; they do not predict virality or future views.",
+          "Views per subscriber is descriptive and is not a normalized performance forecast.",
+          "Topic summaries remain separated by language and content format."
+        ]
+      };
+    }
+    function detectReport(data) {
+      if (data && data.status === "RESEARCH_ONLY" && Array.isArray(data.ranked_topics)) return "trends";
+      if (data && data.status === "PUBLIC_DISCOVERY_COMPLETE" && Array.isArray(data.queries)) return "public";
+      if (data && data.status === "STUDIO_RESEARCH_ONLY" && Array.isArray(data.topic_summary)) return "studio";
+      if (data && data.schema_version === "1.0" && data.source && Array.isArray(data.items)) return "studio_bundle";
+      if (data && data.status === "COMPETITOR_RESEARCH_ONLY" && Array.isArray(data.cross_channel_outlier_comparisons)) return "competitors";
+      if (data && data.editorial_status === "DRAFT_REQUIRES_HUMAN_REVIEW" && Array.isArray(data.retention_beats)) return "brief";
+      if (data && data.status === "CHANNEL_OWNED_ANALYTICS_ONLY" && Array.isArray(data.cohort_performance)) return "performance";
+      throw new Error("Unsupported report. Import a generated Trend Radar, Studio Research, Competitor Lab, Content Brief or Performance JSON file.");
+    }
+    function statusText(key) {
+      return reports[key] ? "Imported" : "Not imported";
+    }
+    function renderOverview() {
+      view.replaceChildren();
+      const grid = node("div", "grid");
+      grid.append(
+        card("Trend Radar", statusText("trends"), reports.trends ? count(safeArray(reports.trends.ranked_topics).length) + " ranked topics" : "Import a research report"),
+        card("Public Discovery", statusText("public"), reports.public ? count(safeArray(reports.public.queries).reduce((sum, item) => sum + Number(item.signals_received || 0), 0)) + " public video signals" : "Import a public discovery export"),
+        card("Studio Research", statusText("studio"), reports.studio ? count(reports.studio.signal_count) + " observed signals" : "Import manual Studio observations"),
+        card("Competitor Lab", statusText("competitors"), reports.competitors ? count(reports.competitors.fresh_video_count) + " fresh videos" : "Import competitor analysis"),
+        card("Content Brief", statusText("brief"), reports.brief ? count(safeArray(reports.brief.retention_beats).length) + " timed beats" : "Import a content brief"),
+        card("Performance", statusText("performance"), reports.performance ? count(reports.performance.video_count) + " channel videos" : "Import channel analytics")
+      );
+      view.append(grid);
+      const notes = section("Operating safeguards");
+      [
+        "Imported reports are held only in page memory; nothing is uploaded or saved.",
+        "Content briefs remain human-review drafts and do not authorize publishing.",
+        "Revenue appears only if the imported performance report explicitly contains it.",
+        "Competitor retention is not displayed as it is not available in public competitor data."
+      ].forEach(item => notes.append(node("div", "item", item)));
+      view.append(notes);
+    }
+    function renderTrends() {
+      if (!reports.trends) return empty("No Trend Radar report imported yet.");
+      const report = reports.trends;
+      view.replaceChildren();
+      const topics = safeArray(report.ranked_topics);
+      const summary = section("Trend Radar");
+      summary.append(node("p", "small", "Evidence-ranked opportunities. Scores are not view or virality predictions."));
+      summary.append(node("p", "", "Checked: " + (report.checked_at || "—") + " · Freshness window: " + count(report.freshness_window_hours) + " hours"));
+      view.append(summary);
+      const list = section("Ranked topics");
+      if (!topics.length) list.append(node("p", "sub", "No fresh topics met the supplied evidence requirements."));
+      topics.slice(0, 20).forEach(item => {
+        const row = node("div", "item");
+        const top = node("div", "row");
+        const left = node("div");
+        left.append(node("h3", "", item.topic || "Untitled topic"));
+        left.append(node("div", "small", [item.region, item.language, item.format].filter(Boolean).join(" · ")));
+        top.append(left, node("div", "score", count(item.score) + "/100"));
+        row.append(top);
+        row.append(node("div", "small", (item.action || "—") + " · " + count(item.independent_publishers) + " publishers · " + count(item.observation_count) + " observations"));
+        const bar = node("div", "bar");
+        const fill = node("span");
+        fill.style.width = Math.max(0, Math.min(100, Number(item.score) || 0)) + "%";
+        bar.append(fill); row.append(bar);
+        if (item.minimum_evidence_note) row.append(node("p", "small warning", item.minimum_evidence_note));
+        list.append(row);
+      });
+      view.append(list);
+      const context = report.public_youtube_discovery_context;
+      if (context) {
+        const ctx = section("Public YouTube discovery context");
+        ctx.append(node("p", "small", context.status || "—"));
+        safeArray(context.query_groups).slice(0, 10).forEach(item => {
+          ctx.append(node("div", "item", item.query + " · " + item.region + " · " + count(item.unique_videos) + " videos · " + count(item.unique_channels) + " channels"));
+        });
+        view.append(ctx);
+      }
+    }
+    function renderPublicDiscovery() {
+      if (!reports.public) return empty("No public YouTube discovery report imported yet.");
+      const report = reports.public;
+      view.replaceChildren();
+      const summary = section("Public YouTube Discovery · " + (report.region || "—"));
+      const totalSignals = safeArray(report.queries).reduce(
+        (sum, item) => sum + Number(item.signals_received || 0), 0
+      );
+      summary.append(node("p", "", count(totalSignals) + " public video signals · " +
+        safeArray(report.queries).length + " queries · " + (report.language || "—")));
+      summary.append(node("p", "small", "Checked: " + (report.checked_at || "—") +
+        " · Window: " + count(report.days) + " days · Local search calls used today: " +
+        count(report.quota_search_calls_used_today) + "/" + count(report.daily_search_call_limit)));
+      summary.append(node("p", "small warning",
+        "Query-based public search only. This is not a universal Trending feed, private Studio Research or channel Analytics."));
+      view.append(summary);
+      safeArray(report.queries).forEach(query => {
+        const group = section("Query: " + (query.query || "—"));
+        group.append(node("p", "small", count(query.signals_received) + " received · " +
+          count(query.signals_stored) + " newly stored"));
+        safeArray(query.signals).slice(0, 50).forEach(item => {
+          const row = node("div", "item");
+          row.append(node("h3", "", item.title || item.video_id || "Video"));
+          row.append(node("div", "small", (item.channel_title || "Channel unavailable") +
+            " · Published " + (item.published_at || "—")));
+          row.append(node("p", "small", count(item.views) + " views · " +
+            count(item.likes) + " likes · " + count(item.comments) + " comments · " +
+            count(item.views_per_hour_since_publish) + " views/hour since publish"));
+          if (item.video_url) row.append(node("p", "small", item.video_url));
+          group.append(row);
+        });
+        view.append(group);
+      });
+      safeArray(report.limitations).forEach(item =>
+        view.append(node("p", "small warning", item))
+      );
+    }
+    function renderStudioResearch() {
+      if (!reports.studio) return empty("No manually reviewed Studio Research report imported yet.");
+      const report = reports.studio;
+      view.replaceChildren();
+      const summary = section("YouTube Studio Research · " + (report.region || "—"));
+      summary.append(node("p", "", count(report.signal_count) + " reviewed observations · " + count(report.video_signals?.length || 0) + " video signals"));
+      summary.append(node("p", "small", "Observed: " + (report.observed_at || "—") + " · Evidence age: " + count(report.freshness_hours) + " hours"));
+      summary.append(node("p", "small warning", "Manual Studio observations only. Outlier scores and views are not predictions of future performance."));
+      view.append(summary);
+      const suggestions = section("Topic suggestions");
+      safeArray(report.topic_suggestions).forEach(item => {
+        const row = node("div", "item");
+        row.append(node("h3", "", item.topic || "Topic"));
+        row.append(node("div", "small", [item.language, item.content_format].filter(Boolean).join(" · ")));
+        if (item.notes) row.append(node("p", "small", item.notes));
+        suggestions.append(row);
+      });
+      view.append(suggestions);
+      const topics = section("Topic and format summaries");
+      safeArray(report.topic_summary).forEach(item => {
+        const row = node("div", "item");
+        row.append(node("h3", "", item.topic || "Topic"));
+        row.append(node("div", "small", [item.language, item.content_format, count(item.observation_count) + " observations"].join(" · ")));
+        row.append(node("p", "small", "Median outlier score: " + (item.median_outlier_score ?? "—") +
+          " · Median views: " + count(item.median_views) +
+          " · Median subscribers: " + count(item.median_subscribers) +
+          " · Views/subscriber: " + (item.median_views_per_subscriber ?? "—")));
+        topics.append(row);
+      });
+      view.append(topics);
+      const videos = section("Observed videos and outliers");
+      safeArray(report.video_signals).slice(0, 30).forEach(item => {
+        const row = node("div", "item");
+        row.append(node("h3", "", item.title || item.record_id || "Video"));
+        row.append(node("div", "small", [item.channel_name, item.topic, item.language, item.content_format].filter(Boolean).join(" · ")));
+        row.append(node("p", "small", item.signal_type + " · Outlier: " + (item.outlier_score ?? "—") +
+          " · Views: " + count(item.views) + " · Subscribers: " + count(item.subscribers)));
+        if (item.video_url) row.append(node("p", "small", item.video_url));
+        videos.append(row);
+      });
+      view.append(videos);
+      const source = section("Evidence provenance");
+      safeArray(report.source_register).forEach(item => {
+        source.append(node("div", "item", (item.publisher || "Source") + " · " + (item.access_method || "—") + " · " + (item.observed_at || "—")));
+        source.append(node("p", "small", item.url || ""));
+      });
+      safeArray(report.limitations).forEach(item => source.append(node("p", "small warning", item)));
+      view.append(source);
+    }
+    function renderCompetitors() {
+      if (!reports.competitors) return empty("No Competitor Lab report imported yet.");
+      const report = reports.competitors;
+      view.replaceChildren();
+      const outliers = safeArray(report.cross_channel_outlier_comparisons);
+      const summary = section("Competitor research");
+      summary.append(node("p", "", count(report.fresh_video_count) + " fresh public video observations"));
+      summary.append(node("p", "small", "Only public metadata and operator annotations. No competitor retention curves are available."));
+      view.append(summary);
+      const outlierList = section("Cross-channel outlier comparisons");
+      outliers.slice(0, 20).forEach(item => {
+        const row = node("div", "item");
+        row.append(node("h3", "", item.video_id || "Video"));
+        row.append(node("div", "small", [item.topic, item.region, item.language, item.format, item.age_band].filter(Boolean).join(" · ")));
+        row.append(node("p", "", item.status + " · " + (item.outlier_multiple === null ? "No reliable baseline" : count(item.outlier_multiple) + "× peer median")));
+        outlierList.append(row);
+      });
+      view.append(outlierList);
+      const patterns = section("Creative pattern signals");
+      safeArray(report.creative_pattern_signals).slice(0, 20).forEach(item => {
+        patterns.append(node("div", "item",
+          item.dimension + ": " + item.pattern + " · " + count(item.sample_count) + " videos · " + count(item.distinct_channels) + " channels · " + (item.confidence || "—")
+        ));
+      });
+      view.append(patterns);
+      const questions = section("Audience question themes");
+      safeArray(report.audience_question_themes).slice(0, 20).forEach(item => {
+        questions.append(node("div", "item", item.question_theme + " · " + item.status + " · " + count(item.distinct_channels) + " channels"));
+      });
+      view.append(questions);
+    }
+    function renderBrief() {
+      if (!reports.brief) return empty("No Content Brief imported yet.");
+      const report = reports.brief;
+      view.replaceChildren();
+      const summary = section("Content Brief · " + (report.topic || "—"));
+      summary.append(node("p", "", report.editorial_status + " · Publishing: " + report.publishing_status));
+      summary.append(node("p", "small", "Angle: " + (report.creative_angle || "—")));
+      summary.append(node("p", "small", "Opening hook: " + (report.opening_hook || "—")));
+      view.append(summary);
+      const beats = section("Timed storytelling beats");
+      safeArray(report.retention_beats).forEach(item => {
+        const row = node("div", "beat");
+        row.append(node("div", "time", count(item.start_seconds) + "–" + count(item.end_seconds) + "s"));
+        const details = node("div");
+        details.append(node("h3", "", item.beat_type || "Beat"));
+        details.append(node("p", "small", item.objective || ""));
+        details.append(node("p", "small", safeArray(item.claim_ids).join(", ") || "No factual claim attached"));
+        row.append(details); beats.append(row);
+      });
+      view.append(beats);
+      const thumbs = section("Thumbnail concept directions");
+      safeArray(report.thumbnail_concepts).forEach(item => {
+        const row = node("div", "item");
+        row.append(node("h3", "", item.visual_strategy || "Concept"));
+        row.append(node("p", "small", item.focal_visual || ""));
+        row.append(node("p", "small", item.composition || ""));
+        row.append(node("p", "small warning", item.accuracy_guard || ""));
+        thumbs.append(row);
+      });
+      view.append(thumbs);
+      const gates = section("Review gates");
+      Object.entries(report.review_gates || {}).forEach(([key, value]) => {
+        gates.append(node("div", "item", key.replaceAll("_", " ") + ": " + value));
+      });
+      view.append(gates);
+    }
+    function renderThumbnailStudio() {
+      view.replaceChildren();
+      const brief = reports.brief || {};
+      const concepts = safeArray(brief.thumbnail_concepts);
+      const panel = section("Offline Thumbnail Studio · 1280 × 720 PNG");
+      panel.append(node("p", "small", "Build a clean thumbnail layout on this device. This is a template compositor, not an AI image generator. Use only images you own or are licensed to use."));
+      const controls = node("div", "thumb-controls");
+      const headlineLabel = node("label", "thumb-field", "Main headline");
+      const headline = document.createElement("input");
+      headline.type = "text"; headline.maxLength = 58;
+      headline.value = brief.opening_hook || brief.topic || "A QUESTION WORTH CLICKING";
+      headlineLabel.append(headline);
+      const supportLabel = node("label", "thumb-field", "Supporting line");
+      const support = document.createElement("input");
+      support.type = "text"; support.maxLength = 78;
+      support.value = concepts[0] ? (concepts[0].focal_visual || concepts[0].composition || "") : "";
+      supportLabel.append(support);
+      const styleLabel = node("label", "thumb-field", "Layout style");
+      const style = document.createElement("select");
+      [["cinematic", "Cinematic contrast"], ["minimal", "Minimal typography"], ["bold", "Bold graphic"], ["photo", "Photo focus"]]
+        .forEach(([value, label]) => {
+          const option = document.createElement("option");
+          option.value = value; option.textContent = label; style.append(option);
+        });
+      styleLabel.append(style);
+      const conceptLabel = node("label", "thumb-field", "Brief concept direction");
+      const concept = document.createElement("select");
+      if (concepts.length) {
+        concepts.forEach((item, index) => {
+          const option = document.createElement("option");
+          option.value = String(index);
+          option.textContent = item.visual_strategy || ("Concept " + (index + 1));
+          concept.append(option);
+        });
+      } else {
+        const option = document.createElement("option");
+        option.value = "0"; option.textContent = "General layout";
+        concept.append(option);
+      }
+      conceptLabel.append(concept);
+      const imageLabel = node("label", "thumb-field", "Optional local photo (max 15 MB)");
+      const imageInput = document.createElement("input");
+      imageInput.type = "file"; imageInput.accept = "image/png,image/jpeg,image/webp";
+      imageLabel.append(imageInput);
+      controls.append(headlineLabel, supportLabel, styleLabel, conceptLabel, imageLabel);
+      panel.append(controls);
+      const buttons = node("div", "toolbar");
+      const generate = node("button", "primary", "Generate preview");
+      const download = node("button", "", "Download PNG");
+      download.disabled = true;
+      buttons.append(generate, download);
+      panel.append(buttons);
+      const preview = document.createElement("canvas");
+      preview.id = "thumbnail-canvas"; preview.width = 1280; preview.height = 720;
+      preview.setAttribute("role", "img");
+      preview.setAttribute("aria-label", "Thumbnail preview, 1280 by 720 pixels.");
+      panel.append(preview);
+      const note = node("p", "small", "Use short, accurate wording. Do not imply events or facts that the video does not support.");
+      panel.append(note);
+      const accuracy = node("p", "small warning", concepts[0] ? (concepts[0].accuracy_guard || "") : "");
+      panel.append(accuracy);
+      view.append(panel);
+
+      function wrapText(ctx, text, maxWidth, maxLines) {
+        const words = String(text || "").trim().split(/\s+/).filter(Boolean);
+        const lines = [];
+        let line = "";
+        words.forEach(word => {
+          const candidate = line ? line + " " + word : word;
+          if (line && ctx.measureText(candidate).width > maxWidth) {
+            lines.push(line); line = word;
+          } else line = candidate;
+        });
+        if (line) lines.push(line);
+        if (lines.length > maxLines) {
+          lines.length = maxLines;
+          let last = lines[maxLines - 1];
+          while (last && ctx.measureText(last + "…").width > maxWidth) last = last.slice(0, -1);
+          lines[maxLines - 1] = last.trimEnd() + "…";
+        }
+        return lines;
+      }
+      function draw() {
+        const ctx = preview.getContext("2d");
+        if (!ctx) { note.textContent = "Canvas preview is unavailable in this browser."; return; }
+        const gradient = ctx.createLinearGradient(0, 0, 1280, 720);
+        gradient.addColorStop(0, style.value === "minimal" ? "#101827" : "#0b1930");
+        gradient.addColorStop(1, style.value === "bold" ? "#7a2b20" : "#174b70");
+        ctx.fillStyle = gradient; ctx.fillRect(0, 0, 1280, 720);
+        if (thumbnailImage) {
+          const scale = Math.max(1280 / thumbnailImage.width, 720 / thumbnailImage.height);
+          const width = thumbnailImage.width * scale, height = thumbnailImage.height * scale;
+          ctx.drawImage(thumbnailImage, (1280 - width) / 2, (720 - height) / 2, width, height);
+          const overlay = ctx.createLinearGradient(0, 0, style.value === "photo" ? 1280 : 850, 0);
+          overlay.addColorStop(0, "rgba(4,10,20,.88)");
+          overlay.addColorStop(1, "rgba(4,10,20,.08)");
+          ctx.fillStyle = overlay; ctx.fillRect(0, 0, 1280, 720);
+        } else {
+          ctx.fillStyle = "rgba(255,255,255,.08)";
+          ctx.beginPath(); ctx.arc(1030, 340, 250, 0, Math.PI * 2); ctx.fill();
+          ctx.strokeStyle = "rgba(255,255,255,.22)"; ctx.lineWidth = 5;
+          ctx.beginPath(); ctx.arc(1030, 340, 190, 0, Math.PI * 2); ctx.stroke();
+          ctx.fillStyle = "rgba(255,255,255,.12)";
+          ctx.fillRect(850, 110, 300, 500);
+        }
+        ctx.fillStyle = "#f4c56a";
+        ctx.fillRect(72, 76, 94, 9);
+        ctx.font = "700 25px system-ui, sans-serif";
+        ctx.fillStyle = "#ffffff"; ctx.fillText("CLIPORBIT", 72, 125);
+        const text = headline.value.trim() || "A QUESTION WORTH CLICKING";
+        let fontSize = style.value === "minimal" ? 78 : 92;
+        ctx.font = "900 " + fontSize + "px system-ui, sans-serif";
+        let lines = wrapText(ctx, text.toUpperCase(), style.value === "photo" ? 760 : 790, 3);
+        while (fontSize > 54 && lines.some(line => ctx.measureText(line).width > 790)) {
+          fontSize -= 4;
+          ctx.font = "900 " + fontSize + "px system-ui, sans-serif";
+          lines = wrapText(ctx, text.toUpperCase(), 790, 3);
+        }
+        ctx.shadowColor = "rgba(0,0,0,.45)"; ctx.shadowBlur = 14;
+        ctx.fillStyle = "#ffffff";
+        lines.forEach((line, index) => ctx.fillText(line, 72, 330 + index * (fontSize + 12), 820));
+        ctx.shadowBlur = 0;
+        if (support.value.trim()) {
+          ctx.font = "600 30px system-ui, sans-serif";
+          ctx.fillStyle = "#f4c56a";
+          const supportLines = wrapText(ctx, support.value.trim(), 850, 2);
+          supportLines.forEach((line, index) => ctx.fillText(line, 76, 610 + index * 40));
+        }
+        download.disabled = false;
+        note.textContent = "Preview ready · 1280 × 720 · local-only PNG export. Review factual accuracy and mobile readability before use.";
+      }
+      generate.addEventListener("click", draw);
+      style.addEventListener("change", draw);
+      concept.addEventListener("change", () => {
+        const selected = concepts[Number(concept.value)];
+        if (selected) {
+          support.value = selected.focal_visual || selected.composition || "";
+          accuracy.textContent = selected.accuracy_guard || "";
+        }
+        draw();
+      });
+      imageInput.addEventListener("change", event => {
+        const file = event.target.files && event.target.files[0];
+        if (!file) return;
+        if (file.size > 15 * 1024 * 1024 || !/^image\/(png|jpeg|webp)$/i.test(file.type)) {
+          note.textContent = "Choose a PNG, JPEG or WebP image smaller than 15 MB.";
+          imageInput.value = "";
+          return;
+        }
+        const reader = new FileReader();
+        reader.onload = () => {
+          const image = new Image();
+          image.onload = () => { thumbnailImage = image; draw(); };
+          image.onerror = () => { note.textContent = "The selected image could not be decoded."; };
+          image.src = String(reader.result);
+        };
+        reader.readAsDataURL(file);
+      });
+      download.addEventListener("click", () => {
+        preview.toBlob(blob => {
+          if (!blob) { note.textContent = "PNG export failed in this browser."; return; }
+          const url = URL.createObjectURL(blob);
+          const link = document.createElement("a");
+          link.href = url; link.download = "cliporbit-thumbnail-1280x720.png";
+          document.body.append(link); link.click(); link.remove();
+          setTimeout(() => URL.revokeObjectURL(url), 1000);
+          note.textContent = "PNG export requested. Check your browser downloads.";
+        }, "image/png");
+      });
+      draw();
+    }
+    function renderPerformance() {
+      if (!reports.performance) return empty("No channel Performance report imported yet.");
+      const report = reports.performance;
+      view.replaceChildren();
+      const summary = section("Channel-owned performance");
+      summary.append(node("p", "", count(report.video_count) + " video records · " + (report.report_period ? report.report_period.start + " to " + report.report_period.end : "—")));
+      if (report.audience_summary) {
+        summary.append(node("p", "small", "Unique viewers: " + count(report.audience_summary.unique_viewers) +
+          " · Returning viewers: " + count(report.audience_summary.returning_viewers) +
+          " · Returning share: " + (report.audience_summary.returning_viewer_share_percent ?? "—") + "%"));
+      }
+      view.append(summary);
+      const cohorts = section("Performance cohorts");
+      safeArray(report.cohort_performance).forEach(item => {
+        const row = node("div", "item");
+        row.append(node("h3", "", item.topic || "Topic"));
+        row.append(node("div", "small", [item.region, item.language, item.format].filter(Boolean).join(" · ") + " · " + count(item.sample_count) + " videos · " + item.confidence));
+        row.append(node("p", "small", "Median CTR: " + (item.median_ctr_percent ?? "—") + "% · Avg viewed: " + (item.median_average_percentage_viewed ?? "—") + "% · Stayed: " + (item.median_stayed_to_watch_percent ?? "—") + "%"));
+        cohorts.append(row);
+      });
+      view.append(cohorts);
+      const signals = section("Performance learning prompts");
+      safeArray(report.performance_signals).forEach(item => {
+        const row = node("div", "item");
+        row.append(node("h3", "", item.video_id || "Video"));
+        if (safeArray(item.recommendations).length) {
+          item.recommendations.forEach(rec => row.append(node("p", "small", "• " + rec)));
+        } else row.append(node("p", "small", "No cohort-relative prompt for this video."));
+        signals.append(row);
+      });
+      view.append(signals);
+      const revenue = section("Revenue intelligence");
+      const revenueReport = report.revenue_analysis || {};
+      revenue.append(node("p", "", "Revenue mode: " + (revenueReport.status || "NOT_INCLUDED")));
+      safeArray(revenueReport.groups).forEach(item => {
+        revenue.append(node("div", "item",
+          item.topic + " · " + item.currency + " · " +
+          (item.reported_estimated_revenue ?? "—") + " reported estimated revenue · RPM " +
+          (item.blended_rpm ?? "—") + " · " + item.status
+        ));
+      });
+      revenue.append(node("p", "small warning", "Historical reported estimates only. Not final payout or a future earnings forecast."));
+      view.append(revenue);
+    }
+    function render() {
+      document.querySelectorAll("[data-tab]").forEach(button => {
+        button.setAttribute("aria-selected", button.dataset.tab === activeTab ? "true" : "false");
+      });
+      if (activeTab === "overview") renderOverview();
+      else if (activeTab === "trends") renderTrends();
+      else if (activeTab === "public") renderPublicDiscovery();
+      else if (activeTab === "studio") renderStudioResearch();
+      else if (activeTab === "competitors") renderCompetitors();
+      else if (activeTab === "brief") renderBrief();
+      else if (activeTab === "thumbnail") renderThumbnailStudio();
+      else if (activeTab === "performance") renderPerformance();
+    }
+    document.querySelectorAll("[data-tab]").forEach(button => {
+      button.addEventListener("click", () => {
+        activeTab = button.dataset.tab;
+        render();
+      });
+    });
+    document.getElementById("report-file").addEventListener("change", event => {
+      const file = event.target.files && event.target.files[0];
+      if (!file) return;
+      if (file.size > 5 * 1024 * 1024) {
+        statusLine.textContent = "File exceeds the 5 MB safety limit.";
+        event.target.value = "";
+        return;
+      }
+      const reader = new FileReader();
+      reader.onload = () => {
+        try {
+          let data = JSON.parse(String(reader.result));
+          let type = detectReport(data);
+          if (type === "studio_bundle") {
+            data = buildStudioResearchReport(data);
+            type = "studio";
+          }
+          reports[type] = data;
+          statusLine.textContent = "Imported " + file.name + " as " + type + ". Data remains in page memory only.";
+          activeTab = type === "trends" ? "trends" : type === "public" ? "public" : type === "studio" ? "studio" : type === "competitors" ? "competitors" : type === "brief" ? "brief" : "performance";
+          render();
+        } catch (error) {
+          statusLine.textContent = error && error.message ? error.message : "Could not read this JSON report.";
+        }
+        event.target.value = "";
+      };
+      reader.onerror = () => { statusLine.textContent = "Could not read the selected local file."; };
+      reader.readAsText(file);
+    });
+    document.getElementById("clear-reports").addEventListener("click", () => {
+      Object.keys(reports).forEach(key => { reports[key] = null; });
+      thumbnailImage = null;
+      activeTab = "overview";
+      statusLine.textContent = "Imported reports cleared from page memory.";
+      render();
+    });
+    render();
+  </script>
+</body>
+</html>
