@@ -165,7 +165,8 @@
       const count = c.videos.length, dateCount = c.dates.size;
       const best = [...c.videos].sort((a, b) => (b.views_per_hour_since_publish ?? -1) -
         (a.views_per_hour_since_publish ?? -1))[0];
-      const confidence = confidenceFor(count, 1, dateCount);
+      const confidence = count >= 8 && dateCount >= 4 ? "High" :
+        count >= 5 && dateCount >= 3 ? "Moderate" : "Early signal";
       const recurring = count >= 3 && dateCount >= 2;
       return {
         channel_id: c.channel_id, channel_name: c.channel_name,
