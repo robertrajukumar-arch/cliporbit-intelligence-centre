@@ -81,7 +81,7 @@
     <div class="wrap">
       <h1>ClipOrbit Intelligence Centre</h1>
       <div class="sub">Research · Studio signals · Competitors · Content · Thumbnail Studio · Performance</div>
-      <span class="pill">LOCAL FILE IMPORT · NO ACCOUNT CONNECTION</span>
+      <span class="pill">HYBRID PUBLIC RESEARCH · OPTIONAL STUDIO IMPORT · NO OAUTH</span>
     </div>
   </header>
   <main>
@@ -104,8 +104,8 @@
     </nav>
     <section id="view" aria-live="polite"></section>
     <footer>
-      This dashboard does not fetch data, connect accounts, save reports, upload content or publish videos.
-      Close or refresh the page to clear imported data. Use only reports you are authorized to access.
+      Public research uses the official YouTube Data API for public metadata only. No channel sign-in, OAuth, private analytics, uploads or publishing.
+      API keys and imported reports remain in page memory only; close or refresh the page to clear them. Use a restricted API key.
     </footer>
   </main>
   <script>
@@ -792,5 +792,6 @@
     });
     render();
   </script>
+  <script src="research.js"></script>
 </body>
 </html>
